@@ -4,8 +4,8 @@ Control a physical part of a Sable construction from Guest Kotlin using Simulate
 **Swivel Bearing** (`simulated:swivel_bearing`). This is an independent NeoForge addon, with its own
 Guest bundle and typed peripheral; the base Compukters mod does not depend on it.
 
-The development target is Minecraft 1.21.1, NeoForge 21.1.252, Compukters 0.7, Simulated 1.3.2
-(supplied by the Aeronautics 1.3.2 bundle), Sable 2.0.6 and Create 6.0.10. The exact Compukters
+The development target is Minecraft 1.21.1, NeoForge 21.1.252, Compukters 0.7, Simulated 1.3.3
+(supplied by the Aeronautics 1.3.3 bundle), Sable 2.0.6 and Create 6.0.10. The exact Compukters
 minimum is derived from the SDK used to build the addon. The mixin is intentionally restricted to
 the pinned Simulated release. Upstream Create is neither patched nor included in this addon.
 

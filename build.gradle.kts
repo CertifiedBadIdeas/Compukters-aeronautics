@@ -66,7 +66,7 @@ dependencies {
     modRuntimeOnly("dev.engine-room.flywheel:flywheel-neoforge-1.21.1:1.0.6")
     modImplementation("com.tterrag.registrate:Registrate:MC1.21-1.3.0+67")
     modImplementation(files(configurations.named("aeronauticsNestedMods")))
-    modImplementation("maven.modrinth:create-aeronautics:44pLdPGg") { isTransitive = false }
+    modImplementation("maven.modrinth:create-aeronautics:demX2roU") { isTransitive = false }
     modImplementation("maven.modrinth:sable:fg9dTRz9") { isTransitive = false }
     compileOnly(files(configurations.named("sableCompanion")))
     modRuntimeOnly(files(configurations.named("sableNestedMods")))
