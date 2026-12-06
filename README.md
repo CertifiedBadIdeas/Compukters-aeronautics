@@ -80,6 +80,14 @@ normal peripheral tools. The API never supplies redstone, locks a port or transf
 Native locked connectors physically fix their bodies; release them and wait for retraction before
 commanding flight. A stale or replaced connector fails the exact-device handle contract.
 
+## Offroad wheel steering
+
+When Offroad is installed, bind a Wheel Mount with the peripheral configurator and name it
+for the program. With the `aeronautics` addon selected, Guest Kotlin can turn the mount with
+`WheelSteering.named("nose-gear").steer(signal)` from `aeronautics.offroad`. The signed input
+ranges from -15 to 15 and zero centers the mount. `angle()` reads its current deflection in
+degrees. Closing the handle or ending the program returns the mount to redstone control.
+
 ## Development
 
 The build uses the public Compukters SDK and produces Java 21 bytecode; Gradle requires JDK 25.

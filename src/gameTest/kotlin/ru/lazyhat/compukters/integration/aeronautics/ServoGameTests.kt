@@ -17,6 +17,7 @@ package ru.lazyhat.compukters.integration.aeronautics
 
 import com.simibubi.create.AllBlocks
 import com.simibubi.create.content.kinetics.motor.CreativeMotorBlockEntity
+import dev.ryanhcode.offroad.content.blocks.wheel_mount.WheelMountBlockEntity
 import dev.ryanhcode.sable.api.SubLevelAssemblyHelper
 import dev.ryanhcode.sable.api.physics.constraint.PhysicsConstraintHandle
 import dev.ryanhcode.sable.api.physics.constraint.RotaryConstraintConfiguration
@@ -50,6 +51,30 @@ import net.minecraft.util.Unit as MinecraftUnit
 
 @PrefixGameTestTemplate(false)
 object ServoGameTests {
+    @JvmStatic
+    @GameTest(batch = "wheel_steering", template = "bastion/mobs/empty", templateNamespace = "minecraft", timeoutTicks = 80)
+    fun wheelSteeringReturnsToRedstone(helper: GameTestHelper) {
+        val pos = helper.absolutePos(BlockPos(1, 2, 1))
+        val level = helper.level
+        val mountBlock = BuiltInRegistries.BLOCK.get(ResourceLocation.parse("offroad:wheel_mount"))
+        level.setBlockAndUpdate(pos, mountBlock.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.EAST))
+        level.setBlockAndUpdate(pos.north(), Blocks.REDSTONE_BLOCK.defaultBlockState())
+        val endpoint = WheelSteeringEndpoint(level.getBlockEntity(pos) as WheelMountBlockEntity) { true }
+        helper.runAfterDelay(15) {
+            check(endpoint.angle() > 25) { "Expected positive angle from north-side redstone" }
+            endpoint.acquire()
+            endpoint.steer(15)
+        }
+        helper.runAfterDelay(35) {
+            check(endpoint.angle() < -25) { "Expected negative angle from program steering" }
+            endpoint.release()
+        }
+        helper.runAfterDelay(55) {
+            check(endpoint.angle() > 25) { "Wheel did not return to native redstone steering" }
+            helper.succeed()
+        }
+    }
+
     @JvmStatic
     @GameTest(batch = "servo_physics", template = "bastion/mobs/empty", templateNamespace = "minecraft", timeoutTicks = 2000)
     fun finitePhysicalTurns(helper: GameTestHelper) = physicalTurns(helper, false)

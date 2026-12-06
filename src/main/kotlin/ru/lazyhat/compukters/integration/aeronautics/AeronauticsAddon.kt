@@ -20,8 +20,10 @@ import aeronautics.AeronauticsCapabilityHandler
 import aeronautics.DockingFluidState
 import aeronautics.DockingState
 import aeronautics.ServoState
+import dev.ryanhcode.offroad.content.blocks.wheel_mount.WheelMountBlockEntity
 import dev.simulated_team.simulated.content.blocks.docking_connector.DockingConnectorBlockEntity
 import dev.simulated_team.simulated.content.blocks.swivel_bearing.SwivelBearingBlockEntity
+import net.neoforged.fml.ModList
 import net.neoforged.fml.common.Mod
 import ru.lazyhat.compukters.api.addon.AddonCallResult
 import ru.lazyhat.compukters.api.addon.addonCompleted
@@ -43,6 +45,13 @@ import ru.lazyhat.compukters.lang.runtime.vm.HostFailureKind
 @Mod("compukters_aeronautics")
 class AeronauticsAddon {
     init {
+        val offroad = ModList.get().isLoaded("offroad")
+        val contracts =
+            buildList {
+                add(ServoHost.contract)
+                add(DockingEndpoint.contract)
+                if (offroad) add(WheelSteeringEndpoint.contract)
+            }
         CompuktersAddonRegistry.register(
             AeronauticsAddonContract.guestApi(AeronauticsAddon::class.java),
             CompuktersAddonHostFactory { AeronauticsAddonContract.host(ServoHost(it)) },
@@ -64,12 +73,16 @@ class AeronauticsAddon {
                         }
 
                         else -> {
-                            null
+                            if (offroad && entity is WheelMountBlockEntity && !entity.isRemoved) {
+                                CompuktersPeripheralDevice(entity.blockPos, "wheel_steering")
+                            } else {
+                                null
+                            }
                         }
                     }
                 }
             },
-            listOf(ServoHost.contract, DockingEndpoint.contract),
+            contracts,
         )
     }
 }
@@ -127,6 +140,7 @@ internal class ServoHost(
     private val computer: CompuktersComputerContext,
 ) : AeronauticsCapabilityHandler {
     private val endpoints = mutableSetOf<ServoEndpoint>()
+    private val steeringEndpoints = mutableSetOf<WheelSteeringEndpoint>()
 
     override fun dockFluidState(handle: Int): AddonCallResult<DockingFluidState> {
         check(computer.level.server.isSameThread)
@@ -224,8 +238,40 @@ internal class ServoHost(
             addonCompleted(Unit)
         }
 
+    override fun wheelSteer(
+        handle: Int,
+        signal: Int,
+    ): AddonCallResult<Unit> =
+        withWheel(handle) {
+            if (signal !in -15..15) return@withWheel addonFailed(HostFailureKind.OTHER, "Wheel steering input must be between -15 and 15")
+            it.steer(signal)
+            steeringEndpoints.add(it)
+            addonCompleted(Unit)
+        }
+
+    override fun wheelSteeringAngle(handle: Int): AddonCallResult<Double> = withWheel(handle) { addonCompleted(it.angle()) }
+
+    override fun wheelSteeringClose(handle: Int): AddonCallResult<Unit> =
+        withWheel(handle) {
+            computer.closePeripheral(WheelSteeringEndpoint.contract, handle)
+            steeringEndpoints.remove(it)
+            addonCompleted(Unit)
+        }
+
+    private fun <T> withWheel(
+        handle: Int,
+        action: (WheelSteeringEndpoint) -> AddonCallResult<T>,
+    ): AddonCallResult<T> {
+        check(computer.level.server.isSameThread)
+        return try {
+            action(computer.peripheral(WheelSteeringEndpoint.contract, handle))
+        } catch (failure: CompuktersPeripheralAccessException) {
+            addonFailed(failure.kind, failure.message)
+        }
+    }
+
     override fun checkpoint(): ByteArray {
-        check(endpoints.isEmpty()) { "Active Aeronautics servo resources do not support hibernation" }
+        check(endpoints.isEmpty() && steeringEndpoints.isEmpty()) { "Active Aeronautics actuators do not support hibernation" }
         return byteArrayOf()
     }
 
@@ -237,6 +283,8 @@ internal class ServoHost(
     override fun reset() {
         endpoints.forEach { it.release() }
         endpoints.clear()
+        steeringEndpoints.forEach { it.release() }
+        steeringEndpoints.clear()
     }
 
     private fun <T> withServo(

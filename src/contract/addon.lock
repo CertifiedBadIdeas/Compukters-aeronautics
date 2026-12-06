@@ -10,3 +10,6 @@ operation aeronautics aeronautics 1 4 active aeronautics.servo.ServoBindings.sta
 operation aeronautics aeronautics 1 5 active aeronautics.servo.ServoBindings.stop fun(Int):Unit
 operation aeronautics aeronautics 1 6 active aeronautics.docking.DockingBindings.dockState fun(Int):DockingState
 operation aeronautics aeronautics 1 7 active aeronautics.docking.DockingBindings.dockFluidState fun(Int):DockingFluidState
+operation aeronautics aeronautics 1 8 active aeronautics.offroad.WheelSteeringBindings.wheelSteer fun(Int,Int):Unit
+operation aeronautics aeronautics 1 9 active aeronautics.offroad.WheelSteeringBindings.wheelSteeringAngle fun(Int):Double
+operation aeronautics aeronautics 1 10 active aeronautics.offroad.WheelSteeringBindings.wheelSteeringClose fun(Int):Unit
